@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, ListRenderItem } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCategoryStore } from '@/stores/useCategoryStore';
 import { colors, fontSize, fontWeight, spacing, radius } from '@/constants/tokens';
 import type { Category } from '@/types';
@@ -8,6 +9,7 @@ import type { Category } from '@/types';
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
 export default function SettingsScreen() {
+  const insets = useSafeAreaInsets();
   const { categories, deleteCategory, canDeleteCategory } = useCategoryStore();
 
   async function handleDelete(category: Category) {
@@ -60,7 +62,7 @@ export default function SettingsScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Text style={styles.headerTitle}>Settings</Text>
       </View>
 

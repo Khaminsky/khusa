@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xl,
-    maxHeight: '90%',
+    height: '85%',
   },
   handle: {
     width: 40,

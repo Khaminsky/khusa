@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ListRenderItem } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccountStore } from '@/stores/useAccountStore';
 import { formatAmount } from '@/constants/currencies';
 import { colors, fontSize, fontWeight, spacing, radius } from '@/constants/tokens';
@@ -16,6 +17,7 @@ const ACCOUNT_TYPE_LABELS: Record<Account['type'], string> = {
 };
 
 export default function AccountsScreen() {
+  const insets = useSafeAreaInsets();
   const accounts = useAccountStore(s => s.accounts);
 
   const renderAccount: ListRenderItem<Account> = ({ item }) => {
@@ -51,7 +53,7 @@ export default function AccountsScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Text style={styles.headerTitle}>Accounts</Text>
         <TouchableOpacity
           style={styles.addBtn}

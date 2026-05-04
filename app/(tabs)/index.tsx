@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -11,7 +11,8 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Accelerometer } from 'expo-sensors';
 import { useAccountStore } from '@/stores/useAccountStore';
 import { useTransactionStore } from '@/stores/useTransactionStore';
@@ -26,6 +27,7 @@ const SHAKE_THRESHOLD = 1.8;
 const SHAKE_COOLDOWN_MS = 2000;
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
   const accounts = useAccountStore(s => s.accounts);
   const activeAccountId = useAccountStore(s => s.activeAccountId);
   const updateLastUsed = useAccountStore(s => s.updateLastUsed);
@@ -36,6 +38,13 @@ export default function HomeScreen() {
 
   const [switcherVisible, setSwitcherVisible] = useState(false);
   const lastShakeRef = useRef(0);
+
+  // Refresh account balances when home tab gains focus
+  useFocusEffect(
+    useCallback(() => {
+      loadAccounts();
+    }, [])
+  );
 
   // Shake-to-undo
   useEffect(() => {
@@ -95,7 +104,7 @@ export default function HomeScreen() {
     <View style={styles.container}>
       {/* Header */}
       <TouchableOpacity
-        style={styles.header}
+        style={[styles.header, { paddingTop: insets.top + spacing.xs }]}
         onPress={() => accounts.length > 0 && setSwitcherVisible(true)}
         activeOpacity={accounts.length > 0 ? 0.7 : 1}
       >

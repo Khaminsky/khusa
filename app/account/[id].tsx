@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccountStore } from '@/stores/useAccountStore';
 import { useTransactionStore } from '@/stores/useTransactionStore';
 import { useCategoryStore } from '@/stores/useCategoryStore';
@@ -46,6 +47,7 @@ type ListItem =
   | { kind: 'tx'; tx: Transaction };
 
 export default function AccountDetailScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const accounts = useAccountStore(s => s.accounts);
   const archiveAccount = useAccountStore(s => s.archiveAccount);
@@ -141,7 +143,7 @@ export default function AccountDetailScreen() {
   return (
     <View style={styles.container}>
       {/* Nav bar */}
-      <View style={styles.navBar}>
+      <View style={[styles.navBar, { paddingTop: insets.top + spacing.xs }]}>
         <TouchableOpacity style={styles.navBtn} onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={22} color={colors.textSecondary} />
           <Text style={styles.navBtnText}>Back</Text>

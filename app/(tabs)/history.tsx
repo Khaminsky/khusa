@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTransactionStore } from '@/stores/useTransactionStore';
 import { useAccountStore } from '@/stores/useAccountStore';
 import { useCategoryStore } from '@/stores/useCategoryStore';
@@ -61,6 +62,7 @@ type ListItem =
   | { kind: 'tx'; tx: Transaction };
 
 export default function HistoryScreen() {
+  const insets = useSafeAreaInsets();
   const transactions = useTransactionStore(s => s.transactions);
   const loadTransactions = useTransactionStore(s => s.loadTransactions);
   const accounts = useAccountStore(s => s.accounts);
@@ -179,7 +181,7 @@ export default function HistoryScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Text style={styles.headerTitle}>History</Text>
         {hasActiveFilters && (
           <TouchableOpacity onPress={clearFilters} style={styles.clearBtn}>
