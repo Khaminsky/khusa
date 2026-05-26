@@ -7,6 +7,9 @@ import { initDatabase } from '@/services/Database';
 import { useAccountStore } from '@/stores/useAccountStore';
 import { useCurrencyStore } from '@/stores/useCurrencyStore';
 import { useCategoryStore } from '@/stores/useCategoryStore';
+import { useUiStore } from '@/stores/useUiStore';
+import { useDebtStore } from '@/stores/useDebtStore';
+import { useTransactionStore } from '@/stores/useTransactionStore';
 import { colors } from '@/constants/tokens';
 
 export default function RootLayout() {
@@ -14,11 +17,21 @@ export default function RootLayout() {
   const loadAccounts = useAccountStore(s => s.loadAccounts);
   const loadDefaultCurrency = useCurrencyStore(s => s.loadDefaultCurrency);
   const loadCategories = useCategoryStore(s => s.loadCategories);
+  const loadUiPrefs = useUiStore(s => s.loadUiPrefs);
+  const loadDebts = useDebtStore(s => s.loadDebts);
+  const loadTransactions = useTransactionStore(s => s.loadTransactions);
 
   useEffect(() => {
     (async () => {
       await initDatabase();
-      await Promise.all([loadAccounts(), loadDefaultCurrency(), loadCategories()]);
+      await Promise.all([
+        loadAccounts(),
+        loadDefaultCurrency(),
+        loadCategories(),
+        loadUiPrefs(),
+        loadDebts(),
+        loadTransactions(),
+      ]);
       setDbReady(true);
     })();
   }, []);
@@ -46,6 +59,10 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="modals/category"
+          options={{ presentation: 'transparentModal', headerShown: false, animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="modals/debt"
           options={{ presentation: 'transparentModal', headerShown: false, animation: 'slide_from_bottom' }}
         />
         <Stack.Screen

@@ -81,6 +81,14 @@ export async function initDatabase(): Promise<void> {
       key TEXT PRIMARY KEY NOT NULL,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS exchange_rates (
+      base TEXT NOT NULL,
+      target TEXT NOT NULL,
+      rate REAL NOT NULL,
+      fetched_at TEXT NOT NULL,
+      PRIMARY KEY (base, target)
+    );
   `);
 
   await seedInitialData();

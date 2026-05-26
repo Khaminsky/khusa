@@ -1,14 +1,12 @@
 import * as Location from 'expo-location';
+import { useUiStore } from '@/stores/useUiStore';
 
 let permissionChecked = false;
 let permissionGranted = false;
 
-/**
- * Silently request location permission on first call.
- * Returns current coordinates if granted, null otherwise.
- * Never blocks the user or shows repeated prompts.
- */
 export async function captureLocation(): Promise<{ latitude: number; longitude: number } | null> {
+  if (!useUiStore.getState().locationEnabled) return null;
+
   try {
     if (!permissionChecked) {
       permissionChecked = true;
@@ -27,7 +25,13 @@ export async function captureLocation(): Promise<{ latitude: number; longitude: 
       longitude: loc.coords.longitude,
     };
   } catch {
-    // Silently fail — location is optional
     return null;
   }
+}
+
+export async function requestLocationPermission(): Promise<boolean> {
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  permissionChecked = true;
+  permissionGranted = status === 'granted';
+  return permissionGranted;
 }

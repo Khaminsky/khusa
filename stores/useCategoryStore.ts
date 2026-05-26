@@ -6,8 +6,8 @@ import type { Category } from '@/types';
 interface CategoryStore {
   categories: Category[];
   loadCategories: () => Promise<void>;
-  addCategory: (data: Pick<Category, 'name' | 'icon' | 'color'>) => Promise<void>;
-  updateCategory: (id: string, data: Pick<Category, 'name' | 'icon' | 'color'>) => Promise<void>;
+  addCategory: (data: Pick<Category, 'name' | 'icon' | 'color' | 'budgetLimit' | 'budgetCurrency'>) => Promise<void>;
+  updateCategory: (id: string, data: Pick<Category, 'name' | 'icon' | 'color' | 'budgetLimit' | 'budgetCurrency'>) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   canDeleteCategory: (id: string) => Promise<boolean>;
 }
@@ -49,8 +49,8 @@ export const useCategoryStore = create<CategoryStore>((set) => ({
     const db = getDb();
     const id = Crypto.randomUUID();
     await db.runAsync(
-      'INSERT INTO categories (id, name, icon, color, is_default) VALUES (?, ?, ?, ?, 0)',
-      [id, data.name, data.icon, data.color]
+      'INSERT INTO categories (id, name, icon, color, is_default, budget_limit, budget_currency) VALUES (?, ?, ?, ?, 0, ?, ?)',
+      [id, data.name, data.icon, data.color, data.budgetLimit ?? null, data.budgetCurrency ?? null]
     );
     const row = await db.getFirstAsync<CategoryRow>('SELECT * FROM categories WHERE id = ?', [id]);
     if (row) {
@@ -61,12 +61,14 @@ export const useCategoryStore = create<CategoryStore>((set) => ({
   updateCategory: async (id, data) => {
     const db = getDb();
     await db.runAsync(
-      'UPDATE categories SET name = ?, icon = ?, color = ? WHERE id = ?',
-      [data.name, data.icon, data.color, id]
+      'UPDATE categories SET name = ?, icon = ?, color = ?, budget_limit = ?, budget_currency = ? WHERE id = ?',
+      [data.name, data.icon, data.color, data.budgetLimit ?? null, data.budgetCurrency ?? null, id]
     );
     set(s => ({
       categories: s.categories.map(c =>
-        c.id === id ? { ...c, name: data.name, icon: data.icon, color: data.color } : c
+        c.id === id
+          ? { ...c, name: data.name, icon: data.icon, color: data.color, budgetLimit: data.budgetLimit, budgetCurrency: data.budgetCurrency }
+          : c
       ),
     }));
   },

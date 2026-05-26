@@ -13,7 +13,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCategoryStore } from '@/stores/useCategoryStore';
+import { useCurrencyStore } from '@/stores/useCurrencyStore';
 import { CATEGORY_ICON_OPTIONS } from '@/constants/icons';
+import { CURRENCIES } from '@/constants/currencies';
 import { colors, fontSize, fontWeight, spacing, radius } from '@/constants/tokens';
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -29,11 +31,14 @@ export default function CategoryModal() {
   const isEditing = Boolean(params.id);
 
   const { categories, addCategory, updateCategory } = useCategoryStore();
+  const defaultCurrency = useCurrencyStore(s => s.defaultCurrency);
   const existing = categories.find(c => c.id === params.id);
 
   const [name, setName] = useState(existing?.name ?? '');
   const [selectedIcon, setSelectedIcon] = useState<string>(existing?.icon ?? CATEGORY_ICON_OPTIONS[0]);
   const [selectedColor, setSelectedColor] = useState(existing?.color ?? PRESET_COLORS[5]);
+  const [budgetText, setBudgetText] = useState(existing?.budgetLimit ? (existing.budgetLimit / 100).toString() : '');
+  const [budgetCurrency, setBudgetCurrency] = useState(existing?.budgetCurrency ?? defaultCurrency);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -41,6 +46,8 @@ export default function CategoryModal() {
       setName(existing.name);
       setSelectedIcon(existing.icon);
       setSelectedColor(existing.color);
+      setBudgetText(existing.budgetLimit ? (existing.budgetLimit / 100).toString() : '');
+      setBudgetCurrency(existing.budgetCurrency ?? defaultCurrency);
     }
   }, [existing?.id]);
 
@@ -51,12 +58,23 @@ export default function CategoryModal() {
       return;
     }
 
+    const parsedBudget = budgetText.trim() ? parseFloat(budgetText.replace(',', '.')) : NaN;
+    const budgetLimit = !isNaN(parsedBudget) && parsedBudget > 0 ? Math.round(parsedBudget * 100) : undefined;
+    const budgetCurrencyValue = budgetLimit != null ? budgetCurrency : undefined;
+
     setSubmitting(true);
     try {
+      const payload = {
+        name: trimmedName,
+        icon: selectedIcon,
+        color: selectedColor,
+        budgetLimit,
+        budgetCurrency: budgetCurrencyValue,
+      };
       if (isEditing && params.id) {
-        await updateCategory(params.id, { name: trimmedName, icon: selectedIcon, color: selectedColor });
+        await updateCategory(params.id, payload);
       } else {
-        await addCategory({ name: trimmedName, icon: selectedIcon, color: selectedColor });
+        await addCategory(payload);
       }
       router.back();
     } catch {
@@ -130,6 +148,36 @@ export default function CategoryModal() {
               />
             ))}
           </View>
+
+          {/* Monthly budget */}
+          <Text style={styles.label}>Monthly budget (optional)</Text>
+          <TextInput
+            style={styles.input}
+            value={budgetText}
+            onChangeText={setBudgetText}
+            placeholder={`0.00 ${budgetCurrency}`}
+            placeholderTextColor={colors.textMuted}
+            keyboardType="decimal-pad"
+            selectionColor={selectedColor}
+          />
+          {budgetText.trim().length > 0 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+              {CURRENCIES.map(c => {
+                const isActive = budgetCurrency === c.code;
+                return (
+                  <TouchableOpacity
+                    key={c.code}
+                    style={[styles.chip, isActive && { backgroundColor: selectedColor, borderColor: selectedColor }]}
+                    onPress={() => setBudgetCurrency(c.code)}
+                  >
+                    <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
+                      {c.symbol} {c.code}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
 
           <View style={styles.bottomPad} />
         </ScrollView>
@@ -259,5 +307,26 @@ const styles = StyleSheet.create({
   },
   bottomPad: {
     height: spacing.xl,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    marginTop: spacing.xs,
+  },
+  chip: {
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    marginRight: spacing.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  chipText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+  },
+  chipTextActive: {
+    color: colors.white,
+    fontWeight: fontWeight.semibold,
   },
 });

@@ -1,3 +1,4 @@
+
 # CLAUDE.md — Expense Tracker App
 
 ## Project Overview

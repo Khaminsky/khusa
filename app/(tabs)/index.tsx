@@ -14,8 +14,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Accelerometer } from 'expo-sensors';
+import * as Haptics from 'expo-haptics';
+import { GestureDetector, Gesture, Directions } from 'react-native-gesture-handler';
 import { useAccountStore } from '@/stores/useAccountStore';
 import { useTransactionStore } from '@/stores/useTransactionStore';
+import { useUiStore } from '@/stores/useUiStore';
 import { formatAmount } from '@/constants/currencies';
 import { colors, fontSize, fontWeight, spacing, radius } from '@/constants/tokens';
 import type { Account } from '@/types';
@@ -34,7 +37,12 @@ export default function HomeScreen() {
   const loadAccounts = useAccountStore(s => s.loadAccounts);
   const undoLastTransaction = useTransactionStore(s => s.undoLastTransaction);
   const undoStack = useTransactionStore(s => s.undoStack);
+  const balanceHidden = useUiStore(s => s.balanceHidden);
+  const toggleBalanceHidden = useUiStore(s => s.toggleBalanceHidden);
+  const shakeToUndo = useUiStore(s => s.shakeToUndo);
   const activeAccount = accounts.find(a => a.id === activeAccountId) ?? null;
+
+  const maskedBalance = '••••••';
 
   const [switcherVisible, setSwitcherVisible] = useState(false);
   const lastShakeRef = useRef(0);
@@ -48,6 +56,7 @@ export default function HomeScreen() {
 
   // Shake-to-undo
   useEffect(() => {
+    if (!shakeToUndo) return;
     Accelerometer.setUpdateInterval(100);
     const subscription = Accelerometer.addListener(({ x, y, z }) => {
       const magnitude = Math.sqrt(x * x + y * y + z * z);
@@ -58,7 +67,7 @@ export default function HomeScreen() {
       }
     });
     return () => subscription.remove();
-  }, [undoStack.length]);
+  }, [undoStack.length, shakeToUndo]);
 
   function handleShakeUndo() {
     if (undoStack.length === 0) return;
@@ -88,12 +97,20 @@ export default function HomeScreen() {
       : colors.textPrimary;
 
   function openTransaction(type: 'credit' | 'debit') {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     if (!activeAccount) {
       router.push('/modals/add-account');
       return;
     }
     router.push({ pathname: '/modals/transaction', params: { type } });
   }
+
+  const swipeUpGesture = Gesture.Fling()
+    .direction(Directions.UP)
+    .runOnJS(true)
+    .onStart(() => {
+      openTransaction('debit');
+    });
 
   async function selectAccount(id: string) {
     setSwitcherVisible(false);
@@ -122,9 +139,22 @@ export default function HomeScreen() {
                 <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
               )}
             </View>
-            <Text style={[styles.balance, { color: balanceColor }]}>
-              {formatAmount(activeAccount.balance, activeAccount.currency)}
-            </Text>
+            <View style={styles.balanceRow}>
+              <Text style={[styles.balance, { color: balanceColor }]}>
+                {balanceHidden ? maskedBalance : formatAmount(activeAccount.balance, activeAccount.currency)}
+              </Text>
+              <TouchableOpacity
+                onPress={toggleBalanceHidden}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                style={styles.eyeBtn}
+              >
+                <Ionicons
+                  name={balanceHidden ? 'eye-off-outline' : 'eye-outline'}
+                  size={18}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
           </>
         ) : (
           <Text style={styles.accountName}>Tap Accounts to add your first account</Text>
@@ -132,23 +162,25 @@ export default function HomeScreen() {
       </TouchableOpacity>
 
       {/* Two-button body */}
-      <View style={styles.body}>
-        <TouchableOpacity
-          style={[styles.button, styles.creditButton]}
-          onPress={() => openTransaction('credit')}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.buttonSymbol}>+</Text>
-        </TouchableOpacity>
+      <GestureDetector gesture={swipeUpGesture}>
+        <View style={styles.body}>
+          <TouchableOpacity
+            style={[styles.button, styles.creditButton]}
+            onPress={() => openTransaction('credit')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.buttonSymbol}>+</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.button, styles.debitButton]}
-          onPress={() => openTransaction('debit')}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.buttonSymbol}>−</Text>
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            style={[styles.button, styles.debitButton]}
+            onPress={() => openTransaction('debit')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.buttonSymbol}>−</Text>
+          </TouchableOpacity>
+        </View>
+      </GestureDetector>
 
       {/* Account switcher dropdown */}
       <Modal
@@ -183,7 +215,7 @@ export default function HomeScreen() {
                     <View style={styles.switcherInfo}>
                       <Text style={styles.switcherName}>{item.name}</Text>
                       <Text style={[styles.switcherBalance, { color: itemBalanceColor }]}>
-                        {formatAmount(item.balance, item.currency)}
+                        {balanceHidden ? maskedBalance : formatAmount(item.balance, item.currency)}
                       </Text>
                     </View>
                     {isActive && (
@@ -206,10 +238,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    height: SCREEN_HEIGHT * 0.08,
+    minHeight: SCREEN_HEIGHT * 0.08,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
@@ -227,10 +260,18 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontWeight: fontWeight.medium,
   },
+  balanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   balance: {
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
     color: colors.textPrimary,
+  },
+  eyeBtn: {
+    padding: 2,
   },
   body: {
     flex: 1,
